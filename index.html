@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jogo de Geografia</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --verde: #2ecc71;
+        --verde-escuro: #27ae60;
+        --azul: #3498db;
+        --amarelo: #f1c40f;
+        --vermelho: #e74c3c;
+        --fundo: #e8f5e9;
+        --card: #ffffff;
+        --texto: #2c3e50;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: 'Nunito', sans-serif;
+        background-color: var(--fundo);
+        background-image:
+            radial-gradient(circle at 10% 20%, rgba(46,204,113,0.15) 0%, transparent 40%),
+            radial-gradient(circle at 90% 80%, rgba(52,152,219,0.15) 0%, transparent 40%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .container {
+        background: var(--card);
+        border-radius: 32px;
+        padding: 36px 28px;
+        max-width: 500px;
+        width: 100%;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+        text-align: center;
+    }
+
+    .progresso {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin-bottom: 24px;
+    }
+
+    .ponto {
+        width: 12px; height: 12px;
+        border-radius: 50%;
+        background: #dce6f0;
+        transition: background 0.4s, transform 0.3s;
+    }
+    .ponto.ativo    { background: var(--verde); transform: scale(1.3); }
+    .ponto.completo { background: var(--verde-escuro); }
+
+    .visual-fase {
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+
+    .emoji-fase {
+        font-size: 72px;
+        animation: popIn 0.4s ease;
+    }
+
+    .seta-svg, .rosa-svg {
+        animation: popIn 0.4s ease;
+    }
+
+    @keyframes popIn {
+        0%   { transform: scale(0.6); opacity: 0; }
+        70%  { transform: scale(1.1); }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    h1 {
+        font-family: 'Fredoka One', cursive;
+        font-size: 24px;
+        color: var(--texto);
+        margin-bottom: 20px;
+        line-height: 1.3;
+    }
+
+    .botoes {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 11px;
+        margin-bottom: 18px;
+    }
+
+    .botoes.grid2x2 {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .botao {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 15px 12px;
+        font-family: 'Nunito', sans-serif;
+        font-size: 17px;
+        font-weight: 800;
+        border-radius: 16px;
+        border: 3px solid transparent;
+        background-color: #f0f4f8;
+        color: var(--texto);
+        cursor: pointer;
+        transition: transform 0.15s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+        width: 100%;
+        line-height: 1.2;
+    }
+
+    .botao:hover:not(:disabled) {
+        transform: translateY(-3px);
+        background-color: #e3eaf2;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+    }
+
+    .botao:active:not(:disabled) { transform: scale(0.97); }
+    .botao:disabled { cursor: default; opacity: 0.7; }
+
+    .botao.certo {
+        background-color: #d4f5e2;
+        border-color: var(--verde);
+        color: var(--verde-escuro);
+    }
+
+    .botao.errado {
+        background-color: #fde8e8;
+        border-color: var(--vermelho);
+        color: var(--vermelho);
+        animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25%       { transform: translateX(-8px); }
+        75%       { transform: translateX(8px); }
+    }
+
+    #mensagem {
+        font-size: 20px;
+        font-weight: 800;
+        min-height: 30px;
+    }
+    #mensagem.acerto { color: var(--verde-escuro); }
+    #mensagem.erro   { color: var(--vermelho); }
+
+    .tela-final {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .tela-final .trofeu {
+        font-size: 90px;
+        animation: popIn 0.6s ease;
+    }
+
+    .tela-final h2 {
+        font-family: 'Fredoka One', cursive;
+        font-size: 32px;
+        color: var(--verde-escuro);
+    }
+
+    .tela-final p { font-size: 17px; color: #666; }
+
+    .btn-reiniciar {
+        margin-top: 8px;
+        padding: 15px 38px;
+        font-family: 'Fredoka One', cursive;
+        font-size: 21px;
+        border-radius: 18px;
+        border: none;
+        background: var(--verde);
+        color: white;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.15s;
+    }
+    .btn-reiniciar:hover {
+        background: var(--verde-escuro);
+        transform: translateY(-3px);
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="progresso" id="progresso"></div>
+
+    <div id="jogo">
+        <div class="visual-fase" id="visual-fase"></div>
+        <h1 id="pergunta"></h1>
+        <div class="botoes" id="botoes"></div>
+        <div id="mensagem"></div>
+    </div>
+
+    <div class="tela-final" id="tela-final">
+        <div class="trofeu">🏆</div>
+        <h2>PARABÉNS!</h2>
+        <p>Você completou todos os desafios!</p>
+        <button class="btn-reiniciar" onclick="location.reload()">🔄 Jogar de novo</button>
+    </div>
+
+</div>
+
+<script>
+// ── Seta sorteia direção a cada jogo ─────────────────────────────────────────
+const direcoes = [
+    { label: "⬆️ Cima",     graus: 0   },
+    { label: "➡️ Direita",  graus: 90  },
+    { label: "⬇️ Baixo",    graus: 180 },
+    { label: "⬅️ Esquerda", graus: 270 },
+];
+const dir = direcoes[Math.floor(Math.random() * direcoes.length)];
+
+// ── Fases ─────────────────────────────────────────────────────────────────────
+const fases = [
+    {
+        visual: { tipo: "emoji", valor: "🌳" },
+        pergunta: "TOQUE NA FLORESTA",
+        grid2x2: false,
+        botoes: [
+            { html: "🏙️ Cidade",   certo: false },
+            { html: "🌳 Floresta", certo: true  },
+            { html: "🏠 Casa",     certo: false },
+        ]
+    },
+    {
+        visual: { tipo: "emoji", valor: "🏙️" },
+        pergunta: "TOQUE NA CIDADE",
+        grid2x2: false,
+        botoes: [
+            { html: "🌳 Floresta", certo: false },
+            { html: "🏙️ Cidade",  certo: true  },
+            { html: "🌊 Rio",      certo: false },
+        ]
+    },
+    {
+        visual: { tipo: "emoji", valor: "🌊" },
+        pergunta: "TOQUE NO RIO",
+        grid2x2: false,
+        botoes: [
+            { html: "🏫 Escola",   certo: false },
+            { html: "🌊 Rio",      certo: true  },
+            { html: "🏠 Casa",     certo: false },
+        ]
+    },
+    {
+        visual: { tipo: "emoji", valor: "🗺️" },
+        pergunta: "QUAL É O PAÍS EM QUE VOCÊ MORA?",
+        grid2x2: true,
+        botoes: [
+            { html: "🇦🇷 Argentina", certo: false },
+            { html: "🇧🇷 Brasil",    certo: true  },
+            { html: "🇨🇱 Chile",     certo: false },
+            { html: "🇵🇪 Peru",      certo: false },
+        ]
+    },
+    {
+        visual: { tipo: "emoji", valor: "📍" },
+        pergunta: "QUAL REGIÃO DO BRASIL FICA SÃO PAULO?",
+        grid2x2: true,
+        botoes: [
+            { html: "🌿 Norte",         certo: false },
+            { html: "☀️ Nordeste",      certo: false },
+            { html: "🏔️ Centro-Oeste",  certo: false },
+            { html: "🏙️ Sudeste",       certo: true  },
+        ]
+    },
+    {
+        visual: { tipo: "rosa" },
+        pergunta: "O QUE É ESSA FIGURA?",
+        grid2x2: false,
+        botoes: [
+            { html: "🗓️ Calendário",       certo: false },
+            { html: "🧭 Rosa dos ventos",  certo: true  },
+            { html: "🗺️ Mapa-múndi",       certo: false },
+        ]
+    },
+    {
+        visual: { tipo: "seta" },
+        pergunta: "PARA ONDE ESSA SETA ESTÁ APONTANDO?",
+        grid2x2: true,
+        botoes: direcoes.map(d => ({ html: d.label, certo: d.label === dir.label }))
+    },
+];
+
+// ── Estado ────────────────────────────────────────────────────────────────────
+let faseAtual = 0;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+function init() {
+    const prog = document.getElementById("progresso");
+    fases.forEach((_, i) => {
+        const d = document.createElement("div");
+        d.className = "ponto" + (i === 0 ? " ativo" : "");
+        d.id = "p" + i;
+        prog.appendChild(d);
+    });
+    carregarFase(0);
+}
+
+// ── Carregar fase ─────────────────────────────────────────────────────────────
+function carregarFase(idx) {
+    faseAtual = idx;
+    const dados = fases[idx];
+
+    document.getElementById("pergunta").textContent = dados.pergunta;
+    document.getElementById("mensagem").innerHTML = "";
+    document.getElementById("mensagem").className = "";
+
+    renderizarVisual(dados.visual);
+
+    const container = document.getElementById("botoes");
+    container.className = "botoes" + (dados.grid2x2 ? " grid2x2" : "");
+    container.innerHTML = "";
+
+    dados.botoes.forEach(b => {
+        const btn = document.createElement("button");
+        btn.className = "botao";
+        btn.innerHTML = b.html;
+        btn.onclick = () => resposta(btn, b.certo);
+        container.appendChild(btn);
+    });
+}
+
+// ── Visual ────────────────────────────────────────────────────────────────────
+function renderizarVisual(visual) {
+    const c = document.getElementById("visual-fase");
+    c.innerHTML = "";
+
+    if (visual.tipo === "emoji") {
+        c.innerHTML = `<span class="emoji-fase">${visual.valor}</span>`;
+
+    } else if (visual.tipo === "seta") {
+        c.innerHTML = `
+        <svg class="seta-svg" width="90" height="90" viewBox="0 0 100 100"
+             style="transform:rotate(${dir.graus}deg); display:block;">
+          <polygon points="50,5 72,42 28,42" fill="#e74c3c"/>
+          <rect x="40" y="40" width="20" height="50" rx="6" fill="#e74c3c"/>
+        </svg>`;
+
+    } else if (visual.tipo === "rosa") {
+        c.innerHTML = `
+        <svg class="rosa-svg" width="100" height="100" viewBox="0 0 200 200">
+          <polygon points="100,12 114,78 86,78"  fill="#e74c3c"/>
+          <polygon points="100,188 114,122 86,122" fill="#2c3e50"/>
+          <polygon points="12,100 78,86 78,114"  fill="#2c3e50"/>
+          <polygon points="188,100 122,86 122,114" fill="#2c3e50"/>
+          <polygon points="155,45 122,100 100,78" fill="#95a5a6"/>
+          <polygon points="45,45  78,100 100,78"  fill="#95a5a6"/>
+          <polygon points="155,155 122,100 100,122" fill="#95a5a6"/>
+          <polygon points="45,155  78,100 100,122" fill="#95a5a6"/>
+          <circle cx="100" cy="100" r="18" fill="white" stroke="#2c3e50" stroke-width="4"/>
+          <text x="100" y="9"   text-anchor="middle" font-family="Fredoka One,cursive" font-size="17" fill="#e74c3c">N</text>
+          <text x="100" y="197" text-anchor="middle" font-family="Fredoka One,cursive" font-size="17" fill="#2c3e50">S</text>
+          <text x="5"   y="105" text-anchor="middle" font-family="Fredoka One,cursive" font-size="17" fill="#2c3e50">O</text>
+          <text x="195" y="105" text-anchor="middle" font-family="Fredoka One,cursive" font-size="17" fill="#2c3e50">L</text>
+        </svg>`;
+    }
+}
+
+// ── Resposta ──────────────────────────────────────────────────────────────────
+function resposta(btn, correta) {
+    document.querySelectorAll(".botao").forEach(b => b.disabled = true);
+    const msg = document.getElementById("mensagem");
+
+    if (correta) {
+        btn.classList.add("certo");
+        msg.className = "acerto";
+        msg.innerHTML = "⭐ MUITO BEM!";
+        setTimeout(proximaFase, 1100);
+    } else {
+        btn.classList.add("errado");
+        msg.className = "erro";
+        msg.innerHTML = "🙂 TENTE DE NOVO!";
+        setTimeout(() => {
+            btn.classList.remove("errado");
+            msg.innerHTML = "";
+            document.querySelectorAll(".botao").forEach(b => b.disabled = false);
+        }, 900);
+    }
+}
+
+// ── Próxima fase ──────────────────────────────────────────────────────────────
+function proximaFase() {
+    const pAtual = document.getElementById("p" + faseAtual);
+    if (pAtual) { pAtual.classList.remove("ativo"); pAtual.classList.add("completo"); }
+
+    const proxIdx = faseAtual + 1;
+
+    if (proxIdx >= fases.length) {
+        document.getElementById("jogo").style.display = "none";
+        document.getElementById("tela-final").style.display = "flex";
+        return;
+    }
+
+    const pProx = document.getElementById("p" + proxIdx);
+    if (pProx) pProx.classList.add("ativo");
+    carregarFase(proxIdx);
+}
+
+init();
+</script>
+</body>
+</html>
